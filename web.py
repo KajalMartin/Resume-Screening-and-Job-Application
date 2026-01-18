@@ -1,10 +1,9 @@
-# web.py - Updated with modal routes
+# web.py - Updated with proper candidate routing
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
 import os
 from flask_bcrypt import Bcrypt
-
 
 app = Flask(__name__)
 
@@ -23,14 +22,9 @@ bcrypt.init_app(app)
 with app.app_context():
     db.create_all()
 
-# ---------------------- import candidates.py----------------
-# Add at the top with other imports
+# Import and register candidate blueprint
 from candidate_dashboard import candidate_bp
-
-# Register blueprint (add this after db.create_all())
 app.register_blueprint(candidate_bp)
-
-# Note: `jobseeker_dashboard` route is defined later to render the jobseeker view
 
 # --------------------- Routes -------------------------
 @app.route('/')
@@ -57,7 +51,8 @@ def login():
             if user.user_type == 'hr':
                 return redirect(url_for('hr_dashboard'))
             else:
-                return redirect(url_for('jobseeker_dashboard'))
+                # Redirect to candidate blueprint dashboard
+                return redirect(url_for('candidate.candidate_dashboard'))
         else:
             flash('Invalid email or password', 'error')
     
@@ -104,7 +99,7 @@ def signup():
             if user_type == 'hr':
                 return redirect(url_for('hr_dashboard'))
             else:
-                return redirect(url_for('jobseeker_dashboard'))
+                return redirect(url_for('candidate.candidate_dashboard'))
                 
         except Exception as e:
             db.session.rollback()
@@ -172,7 +167,6 @@ def job_api(job_id):
             db.session.rollback()
             return jsonify({'error': str(e)}), 500
 
-
 @app.route('/api/job/<int:job_id>/details')
 def job_details_api(job_id):
     job = JobPosting.query.get_or_404(job_id)
@@ -182,7 +176,6 @@ def job_details_api(job_id):
     hr = User.query.get(job.hr_id)
     job_data['hr_name'] = hr.name if hr else None
     return jsonify(job_data)
-
 
 @app.route('/api/job/<int:job_id>/applications')
 def job_applications_api(job_id):
@@ -352,14 +345,6 @@ def hr_dashboard():
     data = get_dashboard_data(user_id)
     
     return render_template('hr_dashboard.html', **data)
-
-@app.route('/dashboard/jobseeker')
-def jobseeker_dashboard():
-    if 'user_id' not in session or session['user_type'] != 'jobseeker':
-        return redirect(url_for('login'))
-    
-    return render_template('candidate_dashboard.html',
-                         user_name=session['user_name'])
 
 # Job Postings Routes
 @app.route('/dashboard/hr/job-postings')
