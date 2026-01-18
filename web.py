@@ -303,7 +303,7 @@ def get_dashboard_data(user_id):
         .filter(JobPosting.hr_id == user_id, Application.status == 'shortlisted')\
         .count()
     
-    # Get recent activities
+    # Get recent activities - FIXED: Handle None candidate case
     recent_activities = []
     
     # Get recent applications for activity
@@ -315,9 +315,12 @@ def get_dashboard_data(user_id):
         .all()
     
     for app in recent_apps:
+        candidate_name = app.candidate.name if app.candidate else "Unknown Candidate"
+        job_title = app.job.title if app.job else "Unknown Job"
+        
         recent_activities.append({
-            'title': f'New application from {app.candidate.name}',
-            'description': f'Applied for {app.job.title}',
+            'title': f'New application from {candidate_name}',
+            'description': f'Applied for {job_title}',
             'time_ago': 'Just now'  # In production, calculate time difference
         })
     

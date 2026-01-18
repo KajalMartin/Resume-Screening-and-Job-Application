@@ -1,3 +1,4 @@
+# models.py - Updated with complete relationships
 from flask_sqlalchemy import SQLAlchemy
 from flask_bcrypt import Bcrypt
 from datetime import datetime
@@ -50,7 +51,7 @@ class JobPosting(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    applications = db.relationship('Application', backref='job', lazy=True)
+    applications = db.relationship('Application', backref='job', lazy=True, cascade='all, delete-orphan')
 
     def to_dict(self):
         return {
@@ -79,6 +80,9 @@ class Candidate(db.Model):
     experience = db.Column(db.String(100))
     education = db.Column(db.String(200))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    # Add relationship to Application
+    applications = db.relationship('Application', backref='candidate_rel', lazy=True, cascade='all, delete-orphan')
 
     def to_dict(self):
         return {
@@ -112,4 +116,5 @@ class Application(db.Model):
     applied_at = db.Column(db.DateTime, default=datetime.utcnow)
     match_score = db.Column(db.Integer, default=0)
 
-    candidate = db.relationship('Candidate', backref='applications')
+    # Change relationship name to avoid conflict
+    candidate = db.relationship('Candidate', backref='application_rels')
